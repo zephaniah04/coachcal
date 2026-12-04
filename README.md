@@ -2,6 +2,9 @@
 
 A redesign of [criticalspeed.com](https://criticalspeed.com) for CoachCal (Calvin Zaryski): professional endurance coaching for triathlon, Ironman, running, cycling, swimming and HYROX.
 
+- **Website:** https://zephaniah04.github.io/coachcal/
+- **Android app:** [download Criticalspeed.apk](https://github.com/zephaniah04/coachcal/releases/latest/download/Criticalspeed.apk) (all versions are on the [Releases page](https://github.com/zephaniah04/coachcal/releases))
+
 It is a static site: plain HTML, CSS and JS with no framework, so it runs on any host (GitHub Pages, Vercel, Netlify or the current web host).
 
 ## What's inside
