@@ -2,3 +2,10 @@
 __pycache__/
 .DS_Store
 Thumbs.db
+app/node_modules/
+app/www/
+app/android/app/src/main/assets/public/
+app/android/.gradle/
+app/android/**/build/
+*.keystore
+*.jks

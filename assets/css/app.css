@@ -1,0 +1,155 @@
+/* ==========================================================================
+   Android app layer — loaded after style.css only in the app build
+   ========================================================================== */
+:root {
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --appbar-h: 58px;
+  --tab-h: 64px;
+  --header-h: var(--appbar-h);
+}
+html { scroll-behavior: auto; }
+body.is-app {
+  padding-bottom: calc(var(--tab-h) + var(--sab));
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  overscroll-behavior-y: none;
+  font-size: 16px;
+}
+.is-app .prose, .is-app input, .is-app textarea { -webkit-user-select: text; user-select: text; }
+.is-app main { animation: appIn .35s var(--ease) both; }
+@keyframes appIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---------- App bar ---------- */
+.app-bar {
+  position: sticky; top: 0; z-index: 50; background: var(--navy);
+  padding-top: var(--sat); box-shadow: 0 6px 20px -12px rgba(0,0,0,.6);
+}
+.app-bar-in { height: var(--appbar-h); display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; padding: 0 12px; }
+.app-logo { justify-self: center; display: block; }
+.app-logo img { height: 34px; width: auto; }
+.app-icon-btn {
+  width: 42px; height: 42px; border-radius: 12px; border: 0; background: rgba(255,255,255,.08); color: #fff;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background .2s, transform .15s;
+}
+.app-icon-btn svg { width: 22px; height: 22px; }
+.app-icon-btn:active { transform: scale(.92); background: rgba(255,255,255,.16); }
+.app-start {
+  background: var(--red); color: #fff; border-radius: 999px; padding: 10px 16px;
+  font: 700 13px/1 var(--f-label); letter-spacing: .12em; text-transform: uppercase; transition: transform .15s, background .2s;
+}
+.app-start:hover { color: #fff; }
+.app-start:active { transform: scale(.94); background: var(--red-2); }
+
+/* ---------- Tab bar ---------- */
+.tabbar {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  height: calc(var(--tab-h) + var(--sab)); padding-bottom: var(--sab);
+  background: rgba(255,255,255,.97); backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line); box-shadow: 0 -8px 24px -18px rgba(1,30,70,.5);
+}
+.tab {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  color: var(--slate); font: 700 11.5px/1 var(--f-label); letter-spacing: .06em; text-transform: uppercase;
+  transition: color .2s;
+}
+.tab svg { width: 24px; height: 24px; transition: transform .25s var(--ease); }
+.tab::before {
+  content: ""; position: absolute; top: 0; left: 50%; width: 28px; height: 3px; border-radius: 0 0 3px 3px;
+  background: var(--red); transform: translateX(-50%) scaleX(0); transition: transform .3s var(--ease);
+}
+.tab.is-on { color: var(--red); }
+.tab.is-on::before { transform: translateX(-50%) scaleX(1); }
+.tab.is-on svg { transform: translateY(-1px); }
+.tab:active svg { transform: scale(.86); }
+.tab:hover { color: var(--red); }
+
+/* ---------- Layout tweaks for the app ---------- */
+.is-app .wrap { padding: 0 18px; }
+.is-app .section, .is-app .stats, .is-app .meet, .is-app .disciplines, .is-app .tiers,
+.is-app .why, .is-app .athletes, .is-app .camps-strip, .is-app .latest { padding: 54px 0; }
+.is-app .sec-head { margin-bottom: 28px; }
+.is-app h2 { font-size: 44px; }
+.is-app .sec-head p { font-size: 16px; }
+.is-app .hero-in { padding-top: 34px; gap: 10px; }
+.is-app .hero-title { font-size: clamp(48px, 14vw, 68px); }
+.is-app .hero-sub { font-size: 16.5px; }
+.is-app .hero-actions .btn { flex: 1 1 100%; }
+.is-app .hero-proof { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 30px; }
+.is-app .hero-proof li { padding-left: 10px; }
+.is-app .hero-proof strong { font-size: 30px; }
+.is-app .hero-proof span { font-size: 11px; }
+.is-app .hero-visual { max-width: 330px; }
+.is-app .hero-cal { max-height: 400px; }
+.is-app .float-chip { padding: 9px 12px; }
+.is-app .chip-b strong { font-size: 30px; }
+.is-app .hero-streaks { display: none; }
+.is-app .ticker span { font-size: 26px; padding: 0 18px; gap: 36px; }
+.is-app .features { padding: 40px 0 6px; }
+.is-app .feat { min-height: 300px; padding: 22px; }
+.is-app .feat-grid { gap: 14px; }
+.is-app .disc-grid, .is-app .post-grid, .is-app .camp-grid, .is-app .prog-grid { gap: 14px; }
+.is-app .disc-card { min-height: 240px; }
+.is-app .stat-grid { gap: 10px; }
+.is-app .stat { padding: 18px 10px; }
+.is-app .quote { font-size: 25px; }
+.is-app .camp-t { font-size: 25px; }
+.is-app .tier { padding: 28px 22px; }
+
+/* Inner page hero: compact */
+.is-app .page-hero { padding: 34px 0 30px; }
+.is-app .crumbs { display: none; }
+.is-app .page-hero h1 { font-size: clamp(40px, 12vw, 56px); }
+.is-app .page-hero-sub { font-size: 16px; margin-top: 12px; }
+.is-app .prose { font-size: 16.5px; }
+.is-app .prose h3 { font-size: 30px; }
+.is-app .prose .price-line { font-size: 25px; padding: 16px 18px; }
+.is-app .side-cta { display: none; }
+.is-app .content-grid { gap: 20px; }
+
+/* CTA + footer */
+.is-app .cta-band { padding: 50px 0; }
+.is-app .cta-actions { width: 100%; }
+.is-app .cta-actions .btn { flex: 1 1 100%; }
+.app-foot { background: var(--navy); color: #aebbd2; text-align: center; padding: 34px 20px 30px; }
+.app-foot img { width: 180px; margin: 0 auto 12px; }
+.app-foot p { color: #d3dcec; font-size: 15px; }
+.app-foot-links { display: flex; justify-content: center; gap: 12px; margin: 16px 0 18px; }
+.app-foot-links a { width: 46px; height: 46px; border-radius: 50%; border: 1px solid rgba(255,255,255,.2); color: #fff; display: inline-flex; align-items: center; justify-content: center; transition: background .2s, transform .15s; }
+.app-foot-links a:active { transform: scale(.9); background: var(--red); }
+.app-foot-links svg { width: 19px; height: 19px; }
+.app-foot small { font-size: 12.5px; }
+
+/* ---------- More tab ---------- */
+.more-profile {
+  position: relative; overflow: hidden; text-align: center; color: #fff; padding: 34px 20px 30px;
+  background: linear-gradient(160deg, var(--navy) 0%, var(--blue) 100%);
+}
+.more-profile::before { content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%; border: 50px solid rgba(255,255,255,.05); right: -170px; top: -160px; }
+.more-avatar { width: 118px; height: 118px; margin: 0 auto 14px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, var(--red-2), var(--red) 55%, #8e0a10); overflow: hidden; box-shadow: 0 0 0 5px rgba(255,255,255,.1); }
+.more-avatar img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; transform: scale(1.12) translateY(6px); }
+.more-profile .eyebrow { justify-content: center; margin-bottom: 8px; }
+.more-profile h1 { color: #fff; font-size: 44px; margin: 0 0 4px; }
+.more-sub { color: #c9d3e4; font-size: 14.5px; margin-bottom: 20px; }
+.more-actions { display: flex; gap: 10px; justify-content: center; }
+.more-actions .btn { flex: 1; max-width: 190px; padding: 14px 16px; }
+.more-wrap { padding: 8px 14px 30px; background: var(--mist); }
+.more-group { margin-top: 20px; }
+.is-app .more-h { font-size: 13px; }
+.more-h { font: 700 13px/1 var(--f-label); letter-spacing: .16em; text-transform: uppercase; color: var(--slate); margin: 0 6px 10px; }
+.more-list { list-style: none; margin: 0; padding: 0; background: #fff; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); }
+.more-list li + li { border-top: 1px solid var(--line); }
+.more-list a { display: flex; align-items: center; gap: 14px; padding: 14px 16px; color: var(--navy); transition: background .15s; }
+.more-list a:active { background: var(--mist); }
+.more-list a > span:not(.more-ico) { flex: 1; min-width: 0; }
+.more-list strong { display: block; font: 700 16px/1.25 var(--f-label); }
+.more-list small { display: block; color: var(--slate); font-size: 13px; line-height: 1.35; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; }
+.more-list a > svg { width: 18px; height: 18px; color: #b3bccb; }
+.more-ico { width: 38px; height: 38px; border-radius: 11px; background: #fdecec; color: var(--red); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.more-ico svg { width: 19px; height: 19px; }
+.page-more .cta-band { display: none; }
+
+/* Application form in the app */
+.is-app .form-card { padding: 22px 18px; border-radius: 18px; }
+.is-app .form-card h2 { font-size: 38px; }

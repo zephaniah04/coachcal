@@ -13,11 +13,18 @@ import html
 import json
 import os
 import re
+import shutil
+import sys
 from html.parser import HTMLParser
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 IMG_DIR = os.path.join(ROOT, "assets", "img")
 LOCAL_IMGS = set(os.listdir(IMG_DIR)) if os.path.isdir(IMG_DIR) else set()
+
+# `python build.py --app` builds the Android app version into app/www (bottom tab bar,
+# app header, "More" menu, bundled fonts) instead of the website.
+APP = "--app" in sys.argv
+OUT = os.path.join(ROOT, "app", "www") if APP else ROOT
 
 # Where the site is hosted. GitHub Pages serves it under /coachcal/; change to "/" on a custom domain.
 # Only the 404 page needs this (every other page uses relative links).
@@ -317,7 +324,59 @@ ICON = {
     "check": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     "menu": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     "close": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    "back": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    "next": '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 }
+
+
+def _tab_svg(inner):
+    return ('<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" '
+            f'stroke-linecap="round" stroke-linejoin="round">{inner}</svg>')
+
+
+TABS = [
+    ("home", "Home", "", _tab_svg('<path d="M3.5 10.5L12 4l8.5 6.5V20a1 1 0 0 1-1 1H15v-6H9v6H4.5a1 1 0 0 1-1-1z"/>')),
+    ("programs", "Programs", "programs/", _tab_svg('<path d="M6.5 7v10M3.5 9.5v5M17.5 7v10M20.5 9.5v5M6.5 12h11"/>')),
+    ("camps", "Camps", "camps/", _tab_svg('<path d="M2.5 20l6.5-11 4 6.5 2.5-3.5 6 8z"/><circle cx="17" cy="6" r="2"/>')),
+    ("blog", "Blog", "blog/", _tab_svg('<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M8 8.5h8M8 12h8M8 15.5h5"/>')),
+    ("more", "More", "more/", _tab_svg('<rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>')),
+]
+
+
+def active_tab(section, body_class):
+    if body_class == "home":
+        return "home"
+    return {"Programs": "programs", "Camps": "camps", "Blog": "blog"}.get(section, "more")
+
+
+def app_header(p, is_home):
+    left = (f'<a class="app-icon-btn" href="tel:{PHONE_TEL}" aria-label="Call CoachCal">{ICON["phone"]}</a>' if is_home
+            else f'<button class="app-icon-btn app-back" type="button" aria-label="Go back">{ICON["back"]}</button>')
+    return f'''<header class="app-bar" id="top"><div class="app-bar-in">
+  {left}
+  <a class="app-logo" href="{p}" aria-label="Criticalspeed.com home"><img src="{p}assets/img/cslogofinalwhitered2026.webp" alt="Criticalspeed.com" width="700" height="198"></a>
+  <a class="app-start" href="{p}program-application/">Start</a>
+</div></header>'''
+
+
+def tabbar(p, active):
+    items = "".join(
+        f'<a class="tab{" is-on" if k == active else ""}" href="{p}{href}"{" aria-current=page" if k == active else ""}>{svg}<span>{label}</span></a>'
+        for k, label, href, svg in TABS)
+    return f'<nav class="tabbar" aria-label="App sections">{items}</nav>'
+
+
+def app_footer(p, active):
+    return cta_band(p) + f'''<footer class="app-foot">
+  <img src="{p}assets/img/cslogofinalwhitered2026.webp" alt="Criticalspeed.com" width="700" height="198" loading="lazy">
+  <p>Expert coaching. Proven results.<br>Stronger athletes. Better people.</p>
+  <div class="app-foot-links">
+    <a href="tel:{PHONE_TEL}" aria-label="Call">{ICON["phone"]}</a><a href="mailto:{EMAIL}" aria-label="Email">{ICON["mail"]}</a>
+    <a href="{INSTAGRAM}" aria-label="Instagram">{ICON["ig"]}</a><a href="{FACEBOOK}" aria-label="Facebook">{ICON["fb"]}</a>
+  </div>
+  <small>© 2026 Criticalspeed. All Rights Reserved.</small>
+</footer>
+{tabbar(p, active)}'''
 
 
 def btn(label, href, kind="primary", extra=""):
@@ -349,16 +408,20 @@ def header(p, current_section=None):
 </div></header>'''
 
 
-def footer(p):
-    cols = "".join(
-        f'<div class="f-col"><h4>{e(t)}</h4><ul>' + "".join(f'<li><a href="{p}{s}/">{e(l)}</a></li>' for l, s in links) + "</ul></div>"
-        for t, links in FOOTER_COLS)
+def cta_band(p):
     return f'''<section class="cta-band"><div class="wrap cta-in reveal">
   <div><p class="eyebrow light">{STRIPES}Your next race starts here</p>
   <h2>Ready to see what <span class="hl">you're capable of?</span></h2>
   <p>Whether you want to finish your first race or stand on the world podium, we'll help you get there.</p></div>
   <div class="cta-actions">{btn("Get Started Today", p + "program-application/", "primary")}{btn("Call " + PHONE, "tel:" + PHONE_TEL, "ghost-light")}</div>
-</div></section>
+</div></section>'''
+
+
+def footer(p):
+    cols = "".join(
+        f'<div class="f-col"><h4>{e(t)}</h4><ul>' + "".join(f'<li><a href="{p}{s}/">{e(l)}</a></li>' for l, s in links) + "</ul></div>"
+        for t, links in FOOTER_COLS)
+    return cta_band(p) + f'''
 <footer class="site-footer"><div class="wrap">
   <div class="f-top">
     <div class="f-brand">
@@ -380,11 +443,27 @@ def footer(p):
 
 def page(title, body, p, section=None, description="", body_class=""):
     desc = description or "CoachCal (Calvin Zaryski) — world-class coaching for triathlon, running, cycling & HYROX in Calgary and online. 35+ years, 19 World Championship medals."
+    if APP:
+        viewport = "width=device-width, initial-scale=1, viewport-fit=cover"
+        fonts = f'<link rel="stylesheet" href="{p}assets/fonts/fonts.css">'
+        css = f'<link rel="stylesheet" href="{p}assets/css/style.css">\n<link rel="stylesheet" href="{p}assets/css/app.css">'
+        top = app_header(p, body_class == "home" or "tab-root" in body_class)
+        bottom = app_footer(p, active_tab(section, body_class))
+        scripts = f'<script src="{p}assets/js/main.js" defer></script>\n<script src="{p}assets/js/app.js" defer></script>'
+        body_class = (body_class + " is-app").strip()
+    else:
+        viewport = "width=device-width, initial-scale=1"
+        fonts = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+                 '<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Roboto+Condensed:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">')
+        css = f'<link rel="stylesheet" href="{p}assets/css/style.css">'
+        top = header(p, section)
+        bottom = footer(p)
+        scripts = f'<script src="{p}assets/js/main.js" defer></script>'
     return f'''<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="{viewport}">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 <meta property="og:title" content="{e(title)}">
@@ -392,18 +471,16 @@ def page(title, body, p, section=None, description="", body_class=""):
 <meta property="og:image" content="{p}assets/img/Coachcal.webp">
 <meta name="theme-color" content="#011E46">
 <link rel="icon" href="{p}assets/img/CSRTeamlogo.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Roboto+Condensed:wght@500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="{p}assets/css/style.css">
+{fonts}
+{css}
 </head>
 <body class="{body_class}">
-{header(p, section)}
+{top}
 <main id="main">
 {body}
 </main>
-{footer(p)}
-<script src="{p}assets/js/main.js" defer></script>
+{bottom}
+{scripts}
 </body>
 </html>
 '''
@@ -450,7 +527,11 @@ def sidebar(slug, section, p):
 
 
 def write(rel_path, content):
-    out = os.path.join(ROOT, rel_path)
+    if APP:
+        # The app's local web server does not map folders to index.html, so link to the file itself.
+        content = re.sub(r'href="((?!https?:|mailto:|tel:|#|javascript:)[^"]*/)"', r'href="\1index.html"', content)
+        content = content.replace('href=""', 'href="index.html"')
+    out = os.path.join(OUT, rel_path)
     os.makedirs(os.path.dirname(out), exist_ok=True)
     with open(out, "w", encoding="utf-8", newline="\n") as f:
         f.write(content)
@@ -759,7 +840,7 @@ def programs_page():
   <div class="prog-grid">{others}</div>
   <p class="fine reveal">All prices are subject to GST. Visa / Mastercard transactions are subject to a 5% surcharge. Please review our <a href="{p}policies/">policies</a>.</p>
 </div></section>'''
-    write("programs/index.html", page("All Programs | Criticalspeed.com", body, p, "Programs"))
+    write("programs/index.html", page("All Programs | Criticalspeed.com", body, p, "Programs", body_class="tab-root"))
 
 
 def camps_page():
@@ -771,7 +852,7 @@ def camps_page():
     body = page_hero("Camps & Sessions", "Camps", p, "mountainbike.webp",
                      "Train. Learn. Connect. Elevate your potential — on race courses, at altitude and in the Rockies.")
     body += f'<section class="section"><div class="wrap"><div class="camp-grid">{cards}</div></div></section>'
-    write("camps/index.html", page("Camps & Sessions | Criticalspeed.com", body, p, "Camps"))
+    write("camps/index.html", page("Camps & Sessions | Criticalspeed.com", body, p, "Camps", body_class="tab-root"))
 
 
 # --------------------------------------------------------------------------------------
@@ -851,7 +932,7 @@ def blog(posts, slugs, post_slugs):
     cards = "".join(post_card(x, p) for x in posts)
     body = page_hero("Blog", "Blog", p, "triathlonimage.webp", "Race reports, team results and training advice from CoachCal and Team CSR.")
     body += f'<section class="section"><div class="wrap"><div class="post-grid">{cards}</div></div></section>'
-    write("blog/index.html", page("Blog | Criticalspeed.com", body, p, "Blog"))
+    write("blog/index.html", page("Blog | Criticalspeed.com", body, p, "Blog", body_class="tab-root"))
     for i, x in enumerate(posts):
         pp = "../../"
         title = strip_tags(x["title"]["rendered"])
@@ -931,20 +1012,67 @@ def main():
         pages = json.load(f)
     with open(os.path.join(ROOT, "content", "posts.json"), encoding="utf-8") as f:
         posts = json.load(f)
-    slugs = {x["slug"] for x in pages} | {"programs", "camps", "brand-kit"}
+    slugs = {x["slug"] for x in pages} | {"programs", "camps", "brand-kit", "more"}
     post_slugs = {x["slug"] for x in posts}
+    if APP:
+        if os.path.isdir(OUT):
+            shutil.rmtree(OUT)
+        shutil.copytree(os.path.join(ROOT, "assets"), os.path.join(OUT, "assets"))
     write("index.html", home(pages, posts))
     content_pages(pages, slugs, post_slugs)
     application_page()
     programs_page()
     camps_page()
     blog(posts, slugs, post_slugs)
+    if APP:
+        more_page()
+        print(f"Built Android app web bundle in {OUT}")
+        return
     brand_page()
     write("404.html", page("Page not found | Criticalspeed.com",
                            page_hero("Page not found", "Criticalspeed", SITE_BASE, "triathlonimage.webp",
                                      f'Looks like you took a wrong turn on the course. <a href="{SITE_BASE}">Head back home</a>.'),
                            SITE_BASE, None))
     print(f"Built home + {len(pages)} pages + {len(posts)} posts + overview pages")
+
+
+# --------------------------------------------------------------------------------------
+# App-only: "More" tab (replaces the website's menus and footer links)
+# --------------------------------------------------------------------------------------
+def more_page():
+    p = "../"
+    groups = ""
+    for group, items in NAV:
+        rows = "".join(
+            f'<li><a href="{p}{slug}/"><span><strong>{e(label)}</strong><small>{e(desc)}</small></span>{ICON["next"]}</a></li>'
+            for label, slug, desc in items)
+        groups += f'<section class="more-group"><h2 class="more-h">{e(group)}</h2><ul class="more-list">{rows}</ul></section>'
+    contact = [
+        (ICON["phone"], "Call CoachCal", "[403] 660-7002", f"tel:{PHONE_TEL}"),
+        (ICON["mail"], "Email", EMAIL, f"mailto:{EMAIL}"),
+        (ICON["ig"], "Instagram", "@criticalspeedracing", INSTAGRAM),
+        (ICON["fb"], "Facebook", "Critical Speed Racing Team", FACEBOOK),
+        (ICON["pin"], "Office", ADDRESS, "https://maps.google.com/?q=2628+19th+Ave+SW+Calgary+AB"),
+    ]
+    crows = "".join(
+        f'<li><a href="{href}"><span class="more-ico">{ico}</span><span><strong>{e(t)}</strong><small>{e(s)}</small></span>{ICON["next"]}</a></li>'
+        for ico, t, s, href in contact)
+    info = "".join(
+        f'<li><a href="{p}{slug}/"><span><strong>{e(l)}</strong></span>{ICON["next"]}</a></li>'
+        for l, slug in (("Policies", "policies"), ("Legal Policy", "legal-policy"), ("Drop-in Rates", "drop-in")))
+    body = f'''<section class="more-profile">
+  <div class="more-avatar"><img src="{p}assets/img/Coachcal.webp" alt="CoachCal"></div>
+  <p class="eyebrow light">{STRIPES}CoachCal</p>
+  <h1>Calvin Zaryski</h1>
+  <p class="more-sub">Professional Endurance Coaching · Calgary, Canada</p>
+  <div class="more-actions">{btn("Start Today", p + "program-application/", "primary")}{btn("Call", "tel:" + PHONE_TEL, "ghost-light")}</div>
+</section>
+<div class="more-wrap">
+{groups}
+<section class="more-group"><h2 class="more-h">Contact</h2><ul class="more-list">{crows}</ul></section>
+<section class="more-group"><h2 class="more-h">Info</h2><ul class="more-list">{info}</ul></section>
+</div>'''
+    write("more/index.html", page("More | Criticalspeed.com", body, p, "More", body_class="page-more tab-root"))
 
 
 if __name__ == "__main__":

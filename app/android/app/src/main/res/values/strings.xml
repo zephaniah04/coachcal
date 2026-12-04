@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Criticalspeed</string>
+    <string name="title_activity_main">Criticalspeed</string>
+    <string name="package_name">com.criticalspeed.coachcal</string>
+    <string name="custom_url_scheme">com.criticalspeed.coachcal</string>
+</resources>
