@@ -19,6 +19,10 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 IMG_DIR = os.path.join(ROOT, "assets", "img")
 LOCAL_IMGS = set(os.listdir(IMG_DIR)) if os.path.isdir(IMG_DIR) else set()
 
+# Where the site is hosted. GitHub Pages serves it under /coachcal/; change to "/" on a custom domain.
+# Only the 404 page needs this (every other page uses relative links).
+SITE_BASE = "/coachcal/"
+
 PHONE = "403 660 7002"
 PHONE_TEL = "+14036607002"
 EMAIL = "coachcal@criticalspeed.com"
@@ -937,9 +941,9 @@ def main():
     blog(posts, slugs, post_slugs)
     brand_page()
     write("404.html", page("Page not found | Criticalspeed.com",
-                           page_hero("Page not found", "Criticalspeed", "/", "triathlonimage.webp",
-                                     'Looks like you took a wrong turn on the course. <a href="/">Head back home</a>.'),
-                           "/", None))
+                           page_hero("Page not found", "Criticalspeed", SITE_BASE, "triathlonimage.webp",
+                                     f'Looks like you took a wrong turn on the course. <a href="{SITE_BASE}">Head back home</a>.'),
+                           SITE_BASE, None))
     print(f"Built home + {len(pages)} pages + {len(posts)} posts + overview pages")
 
 
